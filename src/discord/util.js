@@ -10,3 +10,12 @@ export function isAllowed(interaction, s) {
     if (roleId && interaction.member?.roles?.cache?.has(roleId)) return true;
     return interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) ?? false;
 }
+
+/**
+ * Ist der Verwaltungs-Kanal eingestellt, funktionieren die Verwaltungs-Commands (und das Menü /verwaltung) nur dort.
+ * Gibt die Hinweistext zurück, wenn der Befehl im falschen Kanal benutzt wird, sonst null.
+ */
+export function wrongAdminChannel(interaction, settings) {
+    if (!settings.adminChannelId || interaction.channelId === settings.adminChannelId) return null;
+    return `⛔ Die Verwaltungs-Befehle funktionieren nur im Kanal <#${settings.adminChannelId}>.`;
+}

@@ -5,7 +5,7 @@ import { UserError } from "../utils/errors.js";
 
 /**
  * Discord-Einstellungen pro Twitch-Kanal (Tabelle discord_settings). Der Bot-Token und die Client-ID bleiben global
- * in der .env (es ist EIN Discord-Bot); Server, Admin-Rolle, Blacklist-/Say-Kanal und Embed-Farbe stehen pro Kanal hier.
+ * in der .env (es ist EIN Discord-Bot); Server, Admin-Rolle, Verwaltungs-/Blacklist-/Say-Kanal und Embed-Farbe stehen pro Kanal hier.
  *
  * Server-Zuordnung:
  *   guild_ids         Server mit den Verwaltungs-Commands (/add, /edit, /del ...) - und, falls public_guild_ids leer ist, auch mit den Nutzer-Commands
@@ -29,6 +29,7 @@ function normalize(r) {
         guildIds: splitIds(r.guild_ids),
         publicGuildIds: splitIds(r.public_guild_ids),
         adminRoleId: r.admin_role_id || "",
+        adminChannelId: r.admin_channel_id || "", // leer = Verwaltungs-Commands überall auf dem Server erlaubt
         blacklistChannelId: r.blacklist_channel_id || "",
         sayChannelId: r.say_channel_id || "",
         embedColorHex: hex && !Number.isNaN(n) ? `#${hex.toLowerCase()}` : "",
@@ -76,6 +77,7 @@ export async function saveDiscordSettings(channel, input) {
     const guildIds = cleanIds(input.guildIds, "Server (Verwaltung)");
     const publicGuildIds = cleanIds(input.publicGuildIds, "Server (Nutzer-Commands)");
     const adminRoleId = cleanId(input.adminRoleId, "Admin-Rolle");
+    const adminChannelId = cleanId(input.adminChannelId, "Verwaltungs-Kanal");
     const blacklistChannelId = cleanId(input.blacklistChannelId, "Blacklist-Kanal");
     const sayChannelId = cleanId(input.sayChannelId, "Say-Kanal");
     let color = String(input.embedColor ?? "").trim().replace(/^#/, "");
@@ -94,13 +96,13 @@ export async function saveDiscordSettings(channel, input) {
 
     await ensureChannel(channel);
     await pool.query(
-        `INSERT INTO discord_settings (channel, enabled, guild_ids, public_guild_ids, admin_role_id, blacklist_channel_id, say_channel_id, embed_color)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+        `INSERT INTO discord_settings (channel, enabled, guild_ids, public_guild_ids, admin_role_id, blacklist_channel_id, say_channel_id, embed_color, admin_channel_id)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
          ON CONFLICT (channel) DO UPDATE SET enabled = EXCLUDED.enabled, guild_ids = EXCLUDED.guild_ids,
             public_guild_ids = EXCLUDED.public_guild_ids, admin_role_id = EXCLUDED.admin_role_id,
             blacklist_channel_id = EXCLUDED.blacklist_channel_id, say_channel_id = EXCLUDED.say_channel_id,
-            embed_color = EXCLUDED.embed_color;`,
-        [channel, enabled, guildIds.join(","), publicGuildIds.join(","), adminRoleId || null, blacklistChannelId || null, sayChannelId || null, color ? `#${color.toLowerCase()}` : null],
+            embed_color = EXCLUDED.embed_color, admin_channel_id = EXCLUDED.admin_channel_id;`,
+        [channel, enabled, guildIds.join(","), publicGuildIds.join(","), adminRoleId || null, blacklistChannelId || null, sayChannelId || null, color ? `#${color.toLowerCase()}` : null, adminChannelId || null],
     );
     await loadDiscordSettings();
     return discordSettingsFor(channel);

@@ -6,7 +6,7 @@ import { reloadDiscord } from "../../discord/bot.js";
 import { discordStatus } from "../../discord/state.js";
 import { requireAdmin, wrap, channelOf, channelAccessMiddleware } from "../context.js";
 
-const EMPTY = { enabled: true, guildIds: [], publicGuildIds: [], adminRoleId: "", blacklistChannelId: "", sayChannelId: "", embedColorHex: "" };
+const EMPTY = { enabled: true, guildIds: [], publicGuildIds: [], adminRoleId: "", adminChannelId: "", blacklistChannelId: "", sayChannelId: "", embedColorHex: "" };
 
 // Einladungs-Link des Bots: Scopes bot + applications.commands, Rechte: Kanäle ansehen, Nachrichten senden, Links einbetten, Verlauf lesen
 const INVITE_PERMISSIONS = 1024n + 2048n + 16384n + 65536n;

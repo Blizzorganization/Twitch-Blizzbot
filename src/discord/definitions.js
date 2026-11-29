@@ -6,8 +6,11 @@ const channelOpt = (o) => o.setName("channel").setDescription("Twitch-Kanal (nur
 
 /* ------------------------------ Slash-Commands ------------------------------ */
 
-/** Verwaltung – nur für "Server verwalten" bzw. die Admin-Rolle */
-export const adminDefs = [
+/**
+ * Die Verwaltungs-Befehle /add, /edit, /del (je command/alias/blacklist). Standardmäßig an;
+ * mit DISCORD_LEGACY_COMMANDS=false in der .env lassen sie sich abschalten.
+ */
+const legacyAdminDefs = [
     new SlashCommandBuilder()
         .setName("add")
         .setDescription("Hinzufügen: Command, Alias oder Blacklist-Wort")
@@ -50,6 +53,11 @@ export const adminDefs = [
         .addSubcommand((sc) => sc.setName("blacklist").setDescription("Wort von der Blacklist entfernen")
             .addStringOption((o) => o.setName("wort").setDescription("Wort oder Phrase").setRequired(true))
             .addStringOption(channelOpt)),
+];
+const LEGACY = process.env.DISCORD_LEGACY_COMMANDS !== "false";
+
+/** Verwaltung – nur für "Server verwalten" bzw. die Admin-Rolle */
+export const adminDefs = [
     new SlashCommandBuilder()
         .setName("view")
         .setDescription("Zeigt den vollständigen Antworttext eines Custom Commands an")
@@ -69,6 +77,7 @@ export const adminDefs = [
         .addStringOption((o) => o.setName("name").setDescription("Twitch-Name").setRequired(true))
         .addStringOption(channelOpt),
     new SlashCommandBuilder().setName("mods").setDescription("Verify-Mods anzeigen").addStringOption(channelOpt),
+    ...(LEGACY ? legacyAdminDefs : []),
 ].map((c) => c.setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).toJSON());
 
 /** Für alle Mitglieder – wie die slash-Commands des alten Bots */

@@ -50,6 +50,8 @@ async function handleInteraction(interaction) {
             if (!isAllowed(interaction, s)) {
                 return interaction.reply({ content: "⛔ Dafür fehlt dir die Berechtigung.", flags: MessageFlags.Ephemeral });
             }
+            const wrong = wrongAdminChannel(interaction, s);
+            if (wrong) return interaction.reply({ content: wrong, flags: MessageFlags.Ephemeral });
             const result = await handleAdmin(interaction, s);
             // /add /edit /del /view /commands sind bewusst NICHT "versteckt": andere Moderatoren sollen
             // im Kanal sehen, wenn jemand einen Command anlegt/ändert/löscht bzw. sich die Übersicht ansieht.

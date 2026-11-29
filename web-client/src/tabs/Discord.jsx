@@ -21,6 +21,7 @@ export function Discord({ channel }) {
             guildIds: toText(s.guildIds),
             publicGuildIds: toText(s.publicGuildIds),
             adminRoleId: s.adminRoleId ?? "",
+            adminChannelId: s.adminChannelId ?? "",
             blacklistChannelId: s.blacklistChannelId ?? "",
             sayChannelId: s.sayChannelId ?? "",
             embedColor: s.embedColorHex ?? "",
@@ -117,6 +118,11 @@ export function Discord({ channel }) {
                     <strong>Admin-Rolle (optional)</strong>
                     <input type="text" disabled={!editing} value={form.adminRoleId} placeholder="Rollen-ID" onChange={(e) => set("adminRoleId", e.target.value)} />
                     <p className="hint">Mitglieder mit dieser Rolle oder dem Recht „Server verwalten“ dürfen die Verwaltungs-Commands nutzen.</p>
+                </div>
+                <div className="setting-sub">
+                    <strong>Verwaltungs-Kanal (optional)</strong>
+                    <input type="text" disabled={!editing} value={form.adminChannelId} placeholder="Discord-Kanal-ID" onChange={(e) => set("adminChannelId", e.target.value)} />
+                    <p className="hint">Nur in diesem Discord-Kanal funktionieren die Verwaltungs-Befehle (<code>/verwaltung</code>, <code>/view</code>, <code>/commands</code>, <code>/addmod</code> …). Ohne Eintrag überall auf dem Server.</p>
                 </div>
                 <div className="setting-sub">
                     <strong>Blacklist-Kanal (optional)</strong>
