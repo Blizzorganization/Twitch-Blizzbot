@@ -2,7 +2,7 @@ import { Client, GatewayIntentBits, MessageFlags, REST, Routes } from "discord.j
 import { config } from "../config.js";
 import { logger } from "../utils/logger.js";
 import { logEvent } from "../db/events.js";
-import { adminDefs, publicDefs, ADMIN_NAMES, PUBLIC_REPLY_NAMES } from "./definitions.js";
+import { adminDefs, adminDefsOpen, publicDefs, ADMIN_NAMES, PUBLIC_REPLY_NAMES } from "./definitions.js";
 import { isAllowed } from "./util.js";
 import { loadDiscordSettings, seedDiscordSettingsFromEnv, activeDiscordSettings, effectivePublicGuildIds, settingsForGuild, discordSettingsFor } from "../db/discord-settings.js";
 import { blacklistPayload } from "./blacklist-channel.js";
@@ -85,13 +85,13 @@ async function registerCommands() {
     const { token, clientId } = config.discord;
     const plan = new Map(); // guildId -> { admin, pub }
     for (const s of activeDiscordSettings()) {
-        for (const id of s.guildIds) plan.set(id, { ...(plan.get(id) ?? {}), admin: true });
+        for (const id of s.guildIds) plan.set(id, { ...(plan.get(id) ?? {}), admin: true, open: !!(plan.get(id)?.open || s.adminChannelId) });
         for (const id of effectivePublicGuildIds(s)) plan.set(id, { ...(plan.get(id) ?? {}), pub: true });
     }
     const rest = new REST({ version: "10" }).setToken(token);
     let total = 0;
-    for (const [id, { admin, pub }] of plan) {
-        const body = [...(admin ? adminDefs : []), ...(pub ? publicDefs : [])];
+    for (const [id, { admin, open, pub }] of plan) {
+        const body = [...(admin ? (open ? adminDefsOpen : adminDefs) : []), ...(pub ? publicDefs : [])];
         try {
             await rest.put(Routes.applicationGuildCommands(clientId, id), { body });
             total += body.length;

@@ -57,7 +57,7 @@ const legacyAdminDefs = [
 const LEGACY = process.env.DISCORD_LEGACY_COMMANDS !== "false";
 
 /** Verwaltung – nur für "Server verwalten" bzw. die Admin-Rolle */
-export const adminDefs = [
+const rawAdminDefs = [
     new SlashCommandBuilder()
         .setName("view")
         .setDescription("Zeigt den vollständigen Antworttext eines Custom Commands an")
@@ -78,7 +78,11 @@ export const adminDefs = [
         .addStringOption(channelOpt),
     new SlashCommandBuilder().setName("mods").setDescription("Verify-Mods anzeigen").addStringOption(channelOpt),
     ...(LEGACY ? legacyAdminDefs : []),
-].map((c) => c.setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).toJSON());
+];
+/** Standard: sichtbar/benutzbar nur mit "Server verwalten" (bzw. per Rollen-Überschreibung in Discord). */
+export const adminDefs = rawAdminDefs.map((c) => c.setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild).toJSON());
+/** Mit eingestelltem Verwaltungs-Kanal: für alle sichtbar - erlaubt ist es dann jedem, der in diesem Kanal schreiben darf (Prüfung im Bot). */
+export const adminDefsOpen = rawAdminDefs.map((c) => c.setDefaultMemberPermissions(null).toJSON());
 
 /** Für alle Mitglieder – wie die slash-Commands des alten Bots */
 export const publicDefs = [

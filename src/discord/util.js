@@ -6,6 +6,8 @@ export const cn = (s) => s.replace(/^!/, "").toLowerCase();
 
 /** Darf der Nutzer die Verwaltungs-Commands nutzen? s = Discord-Einstellungen des Kanals (Admin-Rolle oder "Server verwalten"). */
 export function isAllowed(interaction, s) {
+    // Verwaltungs-Kanal eingestellt: wer dort schreiben darf, darf die Verwaltungs-Commands nutzen (z. B. Moderatoren ohne "Server verwalten")
+    if (s?.adminChannelId && interaction.channelId === s.adminChannelId) return true;
     const roleId = s?.adminRoleId;
     if (roleId && interaction.member?.roles?.cache?.has(roleId)) return true;
     return interaction.memberPermissions?.has(PermissionFlagsBits.ManageGuild) ?? false;

@@ -122,7 +122,7 @@ export function Discord({ channel }) {
                 <div className="setting-sub">
                     <strong>Verwaltungs-Kanal (optional)</strong>
                     <input type="text" disabled={!editing} value={form.adminChannelId} placeholder="Discord-Kanal-ID" onChange={(e) => set("adminChannelId", e.target.value)} />
-                    <p className="hint">Nur in diesem Discord-Kanal funktionieren die Verwaltungs-Befehle (<code>/verwaltung</code>, <code>/view</code>, <code>/commands</code>, <code>/addmod</code> …). Ohne Eintrag überall auf dem Server.</p>
+                    <p className="hint">Nur in diesem Discord-Kanal funktionieren die Verwaltungs-Befehle (<code>/verwaltung</code>, <code>/view</code>, <code>/commands</code>, <code>/addmod</code> …). Dort darf sie jeder nutzen, der im Kanal schreiben darf (z. B. Moderatoren ohne „Server verwalten“) – der Kanal sollte also nur für Moderatoren sichtbar sein. Ohne Eintrag überall auf dem Server, aber nur für Admin-Rolle bzw. „Server verwalten“.</p>
                 </div>
                 <div className="setting-sub">
                     <strong>Blacklist-Kanal (optional)</strong>
