@@ -3,7 +3,7 @@ import { config } from "../config.js";
 import { logger } from "../utils/logger.js";
 import { logEvent } from "../db/events.js";
 import { adminDefs, adminDefsOpen, publicDefs, ADMIN_NAMES, PUBLIC_REPLY_NAMES } from "./definitions.js";
-import { isAllowed } from "./util.js";
+import { isAllowed, wrongAdminChannel } from "./util.js";
 import { loadDiscordSettings, seedDiscordSettingsFromEnv, activeDiscordSettings, effectivePublicGuildIds, settingsForGuild, discordSettingsFor } from "../db/discord-settings.js";
 import { blacklistPayload } from "./blacklist-channel.js";
 import { handleAdmin } from "./handlers/admin.js";
