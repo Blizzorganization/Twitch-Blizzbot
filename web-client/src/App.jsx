@@ -175,11 +175,16 @@ export default function App() {
                 <select className="nav-select" aria-label="Bereich wählen" value={group.id} onChange={(e) => setTab(e.target.value)}>
                     {GROUPS.map((g) => <option key={g.id} value={g.id}>{g.id}</option>)}
                 </select>
-                {group.subs.length > 1 && (
+                {group.subs.length > 1 ? (
                     <div className="subnav main-subnav">
                         {group.subs.map((x) => (
                             <button key={x.id} className={x.id === sub.id ? "active" : ""} onClick={() => setSubTabs((p) => ({ ...p, [group.id]: x.id }))}>{x.id}</button>
                         ))}
+                    </div>
+                ) : (
+                    // Unsichtbarer Platzhalter in gleicher Höhe: Reiter ohne Unterreiter (Übersicht, Statistiken) lassen den Inhalt sonst beim Wechsel springen
+                    <div className="subnav main-subnav" style={{ visibility: "hidden" }} aria-hidden="true">
+                        <button tabIndex={-1}>&nbsp;</button>
                     </div>
                 )}
             </header>

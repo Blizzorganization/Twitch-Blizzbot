@@ -1,5 +1,9 @@
 :root { color-scheme: dark; --bg: #0e0e10; --panel: #18181b; --line: #2f2f35; --accent: #9147ff; --text: #efeff1; --muted: #adadb8; --danger: #eb0400; }
 * { box-sizing: border-box; }
+/* Platz für die Scrollleiste immer freihalten, damit die Seite beim Tab-Wechsel nicht seitlich springt */
+html { scrollbar-gutter: stable; }
+/* Inhaltsbereich nicht auf fast nichts zusammenfallen lassen, solange ein Tab noch lädt */
+main { min-height: 70vh; }
 body { margin: 0; font-family: system-ui, sans-serif; background: var(--bg); color: var(--text); }
 .center { text-align: center; margin-top: 4rem; }
 .app { max-width: 1100px; margin: 0 auto; padding: 1rem; }
