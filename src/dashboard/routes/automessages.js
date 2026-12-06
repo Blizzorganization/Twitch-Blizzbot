@@ -1,5 +1,7 @@
 /** Dashboard-Routen: Automessages */
 import { logAudit } from "../../db/audit.js";
+import { automessageCommandName } from "../../db/automessages.js";
+import { resolveCommand } from "../../db/commands.js";
 import { listAutomessages, addAutomessage, updateAutomessage, deleteAutomessage, setAutomessageEnabled, isAutomessageEnabled } from "../../db/automessages.js";
 import { getChannelSettings } from "../../db/channel-settings.js";
 import { wrap, channelOf, channelAccessMiddleware } from "../context.js";
@@ -11,7 +13,13 @@ export function registerAutomessages(api) {
         res.json({
             enabled: await isAutomessageEnabled(channel),
             delayMinutes: (await getChannelSettings(channel)).automessageDelay,
-            messages: await listAutomessages(channel),
+            // missing: beginnt mit einem Command, den es nicht (mehr) gibt oder der ausgeschaltet ist -> der Bot sendet sie nicht
+            messages: await Promise.all((await listAutomessages(channel)).map(async (m) => {
+                const name = automessageCommandName(m.message);
+                if (!name) return m;
+                const cmd = await resolveCommand(channel, name);
+                return { ...m, missing: !cmd ? "not_found" : cmd.enabled === false ? "disabled" : undefined };
+            })),
         });
     }));
     api.post("/automessages", channelAccessMiddleware, wrap(async (req, res) => {

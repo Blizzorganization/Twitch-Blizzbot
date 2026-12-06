@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import { useChannelSettings, NumberSetting, BoolSetting, Collapsible, useIsMobile } from "../components/common.jsx";
 
+const missingText = (why) => (why === "disabled" ? "⚠ Der Command ist ausgeschaltet – diese Nachricht wird nicht gesendet." : "⚠ Diesen Command gibt es nicht mehr – diese Nachricht wird nicht gesendet.");
+
 export function Automessages({ channel }) {
     const [data, setData] = useState(null);
     const [text, setText] = useState("");
@@ -95,6 +97,7 @@ export function Automessages({ channel }) {
             <p className="hint">
                 Jede Nachricht kann ein eigenes Intervall bekommen (Wartezeit, bis danach die nächste Nachricht kommt) – leer lassen,
                 um das Standard-Intervall oben zu verwenden. Mit „Einzeln" läuft eine Nachricht mit eigenem Timer unabhängig von den anderen (sie wird aus der Reihum-Liste herausgenommen und nutzt ihr Intervall bzw. das Standard-Intervall).
+                Beginnt eine Nachricht mit „!“ (z. B. <code>!discord</code>), sendet der Bot statt des Textes die aktuelle Antwort dieses Commands (auch Aliase; Cooldown und Rechte gelten dabei nicht, der Aufruf wird mitgezählt).
             </p>
             <form className="row" onSubmit={add}>
                 <input className="grow" placeholder="Neue Nachricht" value={text} onChange={(e) => setText(e.target.value)} required />
@@ -114,6 +117,7 @@ export function Automessages({ channel }) {
                                     <span className="cmd-meta">{m.delay_minutes ? `${m.delay_minutes} Min.` : "Standard"}{m.standalone ? " · einzeln" : ""}</span>
                                 </div>
                                 <p className="cmd-response" onClick={() => setOpenId(open ? null : m.id)}>{m.message}</p>
+                                {m.missing && <p className="error">{missingText(m.missing)}</p>}
                                 {open && (
                                     <>
                                         <label className="cmd-field">Intervall (Min.)
@@ -139,7 +143,7 @@ export function Automessages({ channel }) {
                         {data.messages.map((m, i) => (
                             <tr key={m.id}>
                                 <td>{i + 1}</td>
-                                <td>{m.message}</td>
+                                <td>{m.message}{m.missing && <div className="error">{missingText(m.missing)}</div>}</td>
                                 <td>
                                     <input
                                         type="number"

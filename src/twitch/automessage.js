@@ -30,11 +30,17 @@ export function countChatMessage(channel) {
  */
 let timer = null;
 
-export function startAutomessage(say) {
+export function startAutomessage(say, resolveText = async (_channel, text) => text) {
     const canCheckLive = apiConfigured();
     if (!canCheckLive) {
         logger.warn("Automessage: Live-Prüfung nicht möglich (Twitch-API nicht konfiguriert) – 'nur wenn live' wird ignoriert.");
     }
+
+    // Beginnt der Text mit dem Command-Prefix (z. B. "!discord"), ersetzt resolveText ihn durch die Antwort des Commands.
+    const sendAuto = async (channel, text) => {
+        const out = await resolveText(channel, text);
+        if (out && out.trim()) say(channel, out);
+    };
 
     clearInterval(timer);
     timer = setInterval(async () => {
@@ -77,7 +83,7 @@ export function startAutomessage(say) {
                         if (pos >= shared.length) pos = 0;
                         const msg = shared[pos];
                         positions.set(channel, pos + 1 < shared.length ? pos + 1 : 0);
-                        say(channel, msg.message);
+                        await sendAuto(channel, msg.message);
                         lastSent.set(channel, Date.now());
                         chatBaseline.set(channel, chatCounts.get(key) ?? 0);
                         // Eigenes Intervall dieser Nachricht gilt bis zur nächsten; ohne eigenen Wert zählt ab jetzt wieder der Standard.
@@ -98,7 +104,7 @@ export function startAutomessage(say) {
                     }
                     if (Date.now() < lastSent.get(soloKey) + delay * 60_000) continue;
                     if (!(await allowed(soloKey))) continue;
-                    say(channel, msg.message);
+                    await sendAuto(channel, msg.message);
                     lastSent.set(soloKey, Date.now());
                     chatBaseline.set(soloKey, chatCounts.get(key) ?? 0);
                     break;

@@ -34,7 +34,9 @@ async function handleButton(interaction) {
     }
     if (kind === "refresh-blacklist") {
         const s = settingsForGuild(interaction.guildId, "admin");
-        if (!s || s.channel !== arg || !isAllowed(interaction, s)) return interaction.reply({ content: "⛔ Dafür fehlt dir die Berechtigung.", flags: MessageFlags.Ephemeral });
+        // Das 🔄 darf jeder drücken, der im Blacklist-Kanal schreiben darf (nur Anzeige); sonst gilt die normale Verwaltungs-Berechtigung
+        const inBlacklistChannel = !!s?.blacklistChannelId && interaction.channelId === s.blacklistChannelId;
+        if (!s || s.channel !== arg || !(inBlacklistChannel || isAllowed(interaction, s))) return interaction.reply({ content: "⛔ Dafür fehlt dir die Berechtigung.", flags: MessageFlags.Ephemeral });
         return interaction.update(await blacklistPayload(arg));
     }
 }

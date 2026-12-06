@@ -2,6 +2,7 @@ import fs from "node:fs";
 import { pool } from "./pool.js";
 import { ensureChannel, cleanChannel } from "./init.js";
 import { logger } from "../utils/logger.js";
+import { config } from "../config.js";
 
 export async function listAutomessages(channel) {
     const { rows } = await pool.query(`SELECT id, message, delay_minutes, standalone FROM automessages WHERE channel = $1 ORDER BY id;`, [
@@ -36,6 +37,38 @@ export async function updateAutomessage(channel, id, { message, delayMinutes, st
 export async function deleteAutomessage(channel, id) {
     const res = await pool.query(`DELETE FROM automessages WHERE channel = $1 AND id = $2;`, [cleanChannel(channel), id]);
     return res.rowCount > 0;
+}
+
+/** Name des Commands, mit dem eine Automessage beginnt ("!discord ..." -> "discord"), sonst null. */
+export function automessageCommandName(message) {
+    const prefix = config.bot.prefix;
+    const trimmed = String(message ?? "").trim();
+    if (!trimmed.startsWith(prefix)) return null;
+    const name = trimmed.split(/\s+/)[0].slice(prefix.length).toLowerCase();
+    return name || null;
+}
+
+/** Automessages, die mit einem der Namen (Command oder Alias, ohne Prefix) beginnen. */
+export async function automessagesUsingCommand(channel, names) {
+    const set = new Set(names.map((n) => String(n).toLowerCase()));
+    return (await listAutomessages(channel)).filter((m) => set.has(automessageCommandName(m.message)));
+}
+
+/** Löscht Automessages, die mit einem der Namen beginnen; gibt die Anzahl zurück. */
+export async function deleteAutomessagesForCommand(channel, names) {
+    let n = 0;
+    for (const m of await automessagesUsingCommand(channel, names)) if (await deleteAutomessage(channel, m.id)) n++;
+    return n;
+}
+
+/** Command umbenannt: Automessages, die mit dem alten Namen beginnen, bekommen den neuen (Rest des Textes bleibt). */
+export async function renameAutomessageCommand(channel, oldName, newName) {
+    const prefix = config.bot.prefix;
+    for (const m of await automessagesUsingCommand(channel, [oldName])) {
+        const trimmed = m.message.trim();
+        const rest = trimmed.slice(trimmed.split(/\s+/)[0].length);
+        await updateAutomessage(channel, m.id, { message: `${prefix}${newName}${rest}` });
+    }
 }
 
 /** Automessage pro Kanal an-/ausschalten (Spalte streamer.automessage aus dem alten Schema). */

@@ -329,11 +329,28 @@ export function Commands({ channel, meta }) {
         }
     }
 
+    // Löschen mit eigenem Dialog: Automessages, die den Command (oder einen Alias) senden, wären sonst verwaist
+    const [deleteDlg, setDeleteDlg] = useState(null); // { name, hits, withAuto }
     async function remove(name) {
-        if (!confirm(`!${name} wirklich löschen (inkl. Aliase)?`)) return;
-        await api(`/commands/${name}`, { method: "DELETE", channel });
-        reload();
-        reloadAliases();
+        let hits = [];
+        try {
+            const names = new Set([name, ...aliasesOf(name)].map((n) => `${meta.prefix}${n}`.toLowerCase()));
+            const am = await api("/automessages", { channel });
+            hits = am.messages.filter((m) => names.has(m.message.trim().split(/\s+/)[0].toLowerCase()));
+        } catch { /* Automessages nicht lesbar (z. B. keine Berechtigung): Dialog ohne diese Option */ }
+        setDeleteDlg({ name, hits, withAuto: false, busy: false, error: "" });
+    }
+    async function confirmRemove() {
+        const d = deleteDlg;
+        setDeleteDlg({ ...d, busy: true, error: "" });
+        try {
+            await api(`/commands/${d.name}${d.withAuto ? "?withAutomessages=1" : ""}`, { method: "DELETE", channel });
+            setDeleteDlg(null);
+            reload();
+            reloadAliases();
+        } catch (err) {
+            setDeleteDlg({ ...d, busy: false, error: err.message });
+        }
     }
 
     async function toggleEnabled(r) {
@@ -354,6 +371,29 @@ export function Commands({ channel, meta }) {
 
     return (
         <section>
+            {deleteDlg && (
+                <div className="modal-backdrop" onClick={() => !deleteDlg.busy && setDeleteDlg(null)}>
+                    <div className="panel modal" onClick={(e) => e.stopPropagation()}>
+                        <h3>{meta.prefix}{deleteDlg.name} löschen?</h3>
+                        <p>Der Command und seine Aliase werden gelöscht.</p>
+                        {deleteDlg.hits.length > 0 && (
+                            <>
+                                <label className="setting">
+                                    <input type="checkbox" checked={deleteDlg.withAuto} onChange={(e) => setDeleteDlg({ ...deleteDlg, withAuto: e.target.checked })} />
+                                    {" "}Auch {deleteDlg.hits.length === 1 ? "die Automessage" : `die ${deleteDlg.hits.length} Automessages`} löschen, die ihn sendet
+                                </label>
+                                <ul className="hint">{deleteDlg.hits.map((m) => <li key={m.id}>{m.message}</li>)}</ul>
+                                {!deleteDlg.withAuto && <p className="hint">Ohne Häkchen bleiben sie in der Liste stehen, senden aber nichts mehr.</p>}
+                            </>
+                        )}
+                        {deleteDlg.error && <p className="error">{deleteDlg.error}</p>}
+                        <div className="row">
+                            <button className="danger" disabled={deleteDlg.busy} onClick={confirmRemove}>Löschen</button>
+                            <button disabled={deleteDlg.busy} onClick={() => setDeleteDlg(null)}>Abbrechen</button>
+                        </div>
+                    </div>
+                </div>
+            )}
             <h2>Custom Commands</h2>
             {settings && (
                 <Collapsible title="Command-Einstellungen">

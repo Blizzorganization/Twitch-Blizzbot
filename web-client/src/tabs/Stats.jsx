@@ -71,7 +71,7 @@ export function CurrentStats({ channel }) {
                     {stats.recentAlerts.map((a, i) => (
                         <tr key={i}>
                             <td>{new Date(a.created_at).toLocaleString("de-DE")}</td>
-                            <td>{a.event_type.replace("alert_", "")}</td>
+                            <td>{alertLabel(a.event_type)}</td>
                             <td>{a.username}</td>
                             <td><code>{JSON.stringify(a.data)}</code></td>
                         </tr>
@@ -80,6 +80,20 @@ export function CurrentStats({ channel }) {
             </table>
         </section>
     );
+}
+
+const ALERT_TYPES = {
+    sub: ["⭐", "Sub"],
+    resub: ["🔁", "Resub"],
+    gift: ["🎁", "Gift Sub"],
+    bits: ["💎", "Bits"],
+    raid: ["🚀", "Raid"],
+};
+/** "alert_resub" -> "🔁 Resub" (unbekannte Typen bekommen ein Glocken-Icon und den Rohnamen). */
+function alertLabel(eventType) {
+    const key = String(eventType).replace("alert_", "");
+    const [icon, label] = ALERT_TYPES[key] ?? ["🔔", key];
+    return <span className="alert-type"><span aria-hidden="true">{icon}</span> {label}</span>;
 }
 
 /** Verlauf: wie oft Commands/Aliase/Zähler/Zitate erstellt/bearbeitet/gelöscht wurden (Audit-Log). */

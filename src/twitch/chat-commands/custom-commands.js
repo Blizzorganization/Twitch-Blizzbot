@@ -1,3 +1,4 @@
+import { renameAutomessageCommand } from "../../db/automessages.js";
 import { getCommand, getAlias, renameCommand, addAlias, deleteAlias, listCommandNames, listAliases, transferCommand, addCommand, editCommand, deleteCommand } from "../../db/commands.js";
 import { logAudit } from "../../db/audit.js";
 import { P, bang, parseFlags } from "./shared.js";
@@ -93,6 +94,7 @@ export const customCommandsCommands = {
                 return ctx.say(`Es gibt bereits einen Command ${newName}`);
             }
             await renameCommand(ctx.channel, commandName, newName);
+            await renameAutomessageCommand(ctx.channel, commandName.replace(/^!+/, "").toLowerCase(), newName.replace(/^!+/, "").toLowerCase());
             ctx.say(`${ctx.user}, der Command ${commandName} wurde zu ${newName} umbenannt.`);
         },
     },

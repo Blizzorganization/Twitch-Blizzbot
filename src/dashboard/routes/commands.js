@@ -4,6 +4,7 @@ import { config, PERMISSION_NAMES, permissionFromName } from "../../config.js";
 import { listCommands, addCommand, editCommand, deleteCommand, renameCommand, getCommand, getAlias, setCommandEnabled, setAllCommandsEnabled, listAliases, addAlias, deleteAlias, listInternalStates, setInternalEnabled } from "../../db/commands.js";
 import { allCounters, newCounter, editCounter, setCounter, delCounter } from "../../db/counters.js";
 import { logAudit } from "../../db/audit.js";
+import { renameAutomessageCommand, deleteAutomessagesForCommand } from "../../db/automessages.js";
 import { wrap, channelOf, channelAccessMiddleware } from "../context.js";
 
 export function registerCommands(api) {
@@ -87,11 +88,17 @@ export function registerCommands(api) {
             return res.status(409).json({ error: `Es gibt bereits einen Command oder Alias „${newName}".` });
         }
         await renameCommand(channel, oldName, newName);
+        await renameAutomessageCommand(channel, oldName, newName); // Automessages mit "!alterName" folgen der Umbenennung
         logAudit({ actor: req.user.username, action: "edit", targetType: "command", target: oldName, channel, details: { renamedTo: newName } });
         res.json({ ok: true, name: newName });
     }));
     api.delete("/commands/:name", channelAccessMiddleware, wrap(async (req, res) => {
-        const ok = await deleteCommand(channelOf(req), req.params.name);
+        const channel = channelOf(req);
+        const name = req.params.name.toLowerCase();
+        // Namen vor dem Löschen merken: Command + seine Aliase (die gehen mit)
+        const names = [name, ...(await listAliases(channel)).filter((a) => a.command === name).map((a) => a.alias)];
+        const ok = await deleteCommand(channel, req.params.name);
+        if (ok && req.query.withAutomessages === "1") await deleteAutomessagesForCommand(channel, names);
         if (ok) logAudit({ actor: req.user.username, action: "delete", targetType: "command", target: req.params.name.toLowerCase(), channel: channelOf(req) });
         res.status(ok ? 200 : 404).json({ ok });
     }));

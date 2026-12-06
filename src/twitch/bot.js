@@ -146,6 +146,27 @@ async function handleCustom(channel, tags, args, typed, permission) {
     return true;
 }
 
+/**
+ * Automessage mit Command: beginnt der Text mit dem Prefix (z. B. "!discord"), wird statt des Textes die Antwort
+ * dieses Custom Commands (auch per Alias) gesendet. Rechte und Cooldown gelten hier nicht, der Aufruf wird aber mitgezählt.
+ * Gibt es den Command nicht (mehr) oder ist er ausgeschaltet, wird nichts gesendet. Alles andere bleibt normaler Text.
+ */
+async function resolveAutomessageText(channel, text) {
+    const prefix = config.bot.prefix;
+    const trimmed = String(text ?? "").trim();
+    if (!trimmed.startsWith(prefix)) return text;
+    const [rawName, ...args] = trimmed.split(/\s+/);
+    const typed = rawName.slice(prefix.length).toLowerCase();
+    if (!typed) return text;
+    const cmd = await resolveCommand(channel, typed);
+    if (!cmd || cmd.enabled === false) {
+        logger.warn(`Automessage in ${channel}: Command ${prefix}${typed} gibt es nicht oder er ist ausgeschaltet - nichts gesendet.`);
+        return null;
+    }
+    await incrementUses(channel, cmd.command);
+    return fillPlaceholders(cmd.response ?? "", { user: channel, channel, args, uses: cmd.uses + 1 });
+}
+
 async function onChatMessage(channel, username, message, msg, isAction) {
     try {
         const tags = toTags(channel, username, msg, isAction);
@@ -215,7 +236,7 @@ export async function startTwitchBot() {
         refreshBotMods().catch((e) => logger.warn(`Verify-Mods konnten nicht geladen werden: ${e.message}`));
         setInterval(() => refreshBotMods().catch(() => {}), 60_000).unref();
         startWatchtime();
-        startAutomessage(say);
+        startAutomessage(say, resolveAutomessageText);
         startEventSub().catch((e) => logger.error("Punkte-Reward-Erfassung (EventSub) konnte nicht gestartet werden:", e));
         startModLog().catch((e) => logger.error("Moderator-Aktionen-Erfassung konnte nicht gestartet werden:", e));
         resumeGiveaways().catch((e) => logger.error("Giveaways konnten nicht fortgesetzt werden:", e));
